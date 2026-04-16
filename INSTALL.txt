@@ -1,0 +1,120 @@
+Installation des dépendances (Windows / OneDrive)
+=================================================
+
+Le dossier "GP Connect" est sous OneDrive : la synchronisation peut verrouiller
+des fichiers dans node_modules (erreurs EPERM, ENOTEMPTY, EBUSY).
+
+Recommandé :
+1) Copier le projet vers un dossier LOCAL hors OneDrive (ex. C:\dev\GP Connect),
+   OU mettre en pause la synchro OneDrive le temps de l'installation.
+
+2) Fermer Cursor, VS Code, Expo et tout terminal utilisant le projet.
+
+3) Supprimer node_modules :
+   cmd : rmdir /s /q node_modules
+
+4) Installer :
+   npm install
+
+5) Aligner les paquets Expo :
+   node node_modules\expo\bin\cli install --fix
+
+6) Icônes (déjà générables avec) :
+   npm run prepare-assets
+
+7) Commandes tout-en-un (dans le dossier du projet) :
+   npm run automate          → npm install + .env + verify (tsc + eslint)
+   npm run automate:start    → idem + expo start
+   npm run go                → sans réinstaller : verify + expo (usage quotidien)
+   npm run dev               → pareil que go
+   Double-clic run-dev.bat   → comme automate:start (première fois ou complet)
+   Double-clic run-dev-fast.bat → comme go (rapide)
+   Sans vérifs : npx expo start
+
+8) Avant un build store :
+   npm run prebuild:verify   → verify + release:check (placeholders, rappels prod)
+
+Si react-native manque encore : répéter l'étape 3 puis "npm install".
+
+---
+Supabase (production)
+----------------------
+0) Après npm install, .env est créé automatiquement depuis .env.example s'il manque.
+   Sinon : npm run setup
+
+1) Éditer .env avec :
+   EXPO_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
+   EXPO_PUBLIC_SUPABASE_ANON_KEY=<clé anon JWT>
+
+   Option CLI (migrations vers le projet distant) :
+   npx supabase login
+   npx supabase link --project-ref <id_projet>
+   npm run db:push
+
+   Sinon, dans le SQL Editor Supabase, exécuter dans l'ordre :
+   supabase/migrations/001_initial.sql
+   supabase/migrations/002_abonnement_plans.sql
+   supabase/migrations/003_storage_and_auth_trigger.sql
+   supabase/migrations/004_admin_rls_realtime.sql
+
+2) Vérifier le bucket "bagages" (Storage) et les politiques RLS si besoin.
+   Dashboard > Realtime : activer la table public.messages si besoin.
+
+3) Auth téléphone :
+   - En développement (npx expo start), mode démo OTP (123456) est actif par défaut (__DEV__).
+   - EXPO_PUBLIC_AUTH_DEMO=false : exige Twilio / MessageBird (Authentication > Providers > Phone).
+   - Build production : SMS réel ; tests sans SMS possibles avec EXPO_PUBLIC_AUTH_DEMO=true (non recommandé store).
+
+4) Premier compte administrateur (SQL Editor) :
+   update public.users set role = 'admin' where id = '<uuid auth.users>';
+
+5) Paiement edge (optionnel) : déployer supabase/functions/payment-intent, puis
+   EXPO_PUBLIC_PAYMENT_MODE=edge et EXPO_PUBLIC_PAYMENT_EDGE_URL=<url de la fonction>.
+
+6) Sécurité : si les clés ont fuité, régénérer la clé anon dans Supabase (Settings > API).
+
+---
+EAS Build (stores)
+------------------
+Prérequis : compte expo.dev, eas-cli : npm install -g eas-cli
+
+1) eas login
+
+2) Définir les variables publiques pour les builds (remplacer les valeurs) :
+   eas secret:create --scope project --name EXPO_PUBLIC_SUPABASE_URL --value https://xxx.supabase.co
+   eas secret:create --scope project --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value "<jwt anon>"
+   eas secret:create --scope project --name EXPO_PUBLIC_AUTH_DEMO --value false
+
+3) Build :
+   eas build --profile production --platform android
+   eas build --profile production --platform ios
+
+4) Soumission (après configuration des métadonnées store) :
+   eas submit --profile production
+
+Fichier eas.json : profils development, preview, production.
+
+---
+Tests manuels (parcours)
+-------------------------
+- Inscription / connexion (OTP démo 123456 en local)
+- Onboarding
+- Création envoi + photos
+- Chat sur un envoi
+- Paiement (mock)
+- Transporteur : abonnement + publication trajet
+- Admin (compte SQL admin) : liste utilisateurs
+
+---
+Qualité
+-------
+npm run verify
+
+---
+Documentation regroupée
+-----------------------
+docs/CLOUD_ET_STORES.md    → migrations, Storage, Realtime, Twilio, admin SQL, EAS, stores
+store/LISTINGS.md          → textes type Google Play / App Store
+supabase/promote_admin.sql → modèle SQL promote admin
+npm run sql:bundle         → régénère supabase/_combined_for_sql_editor.sql (aussi après npm install)
+                            Coller une fois dans SQL Editor Supabase si la base est vide.

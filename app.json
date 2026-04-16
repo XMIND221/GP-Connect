@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "SamaGP",
+    "slug": "samagp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "samagp",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D4D3A"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.samagp.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0D4D3A"
+      },
+      "package": "com.samagp.app"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SamaGP a besoin de la caméra pour photographier vos bagages et preuves de livraison."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SamaGP accède à vos photos pour joindre des images aux envois."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0D4D3A",
+          "sounds": []
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
